@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: false,
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {
@@ -10,5 +11,15 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "placehold.jp" },
+      {
+        protocol: "https",
+        hostname: "avataaars.io",
+      },
+    ],
+  },
 };
+
 export default nextConfig;
