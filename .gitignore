@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# httpYac (APIキーを含むため除外)
+/devtools/httpYac

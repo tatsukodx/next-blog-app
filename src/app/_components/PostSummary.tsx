@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import type { Post } from "@/app/_types/Post";
 import dayjs from "dayjs";
 import { cn } from "cn";
@@ -34,11 +35,13 @@ const PostSummary: React.FC<Props> = (props) => {
           ))}
         </div>
       </div>
-      <div className="mb-1 text-lg font-semibold">{post.title}</div>
-      <div
-        className="line-clamp-3"
-        dangerouslySetInnerHTML={{ __html: safeHTML }}
-      />
+      <Link href={`/posts/${post.id}`}> 
+        <div className="mb-1 text-lg font-semibold">{post.title}</div>
+        <div
+          className="line-clamp-3"
+          dangerouslySetInnerHTML={{ __html: safeHTML }}
+        />
+      </Link>
     </div>
   );
 };
