@@ -1,64 +1,70 @@
 "use client";
-import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
-import type { Post } from "@/app/_types/Post";
-import dummyPosts from "@/app/_mocks/dummyPosts";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faSpinner } from "@fortawesome/free-solid-svg-icons";
-import Image from "next/image";
 import DOMPurify from "isomorphic-dompurify";
+import type { Post } from "@/app/_types/Post";
+import AuthorLine from "@/app/_components/AuthorLine";
+import CategoryBadge from "@/app/_components/CategoryBadge";
+import Comments from "@/app/_components/Comments";
+import CoverImage from "@/app/_components/CoverImage";
+import LikeButton from "@/app/_components/LikeButton";
+import { ErrorMessage, Loading } from "@/app/_components/Status";
+import { useApi } from "@/app/_utils/useApi";
 
 const Page: React.FC = () => {
-  const { id } = useParams() as { id: string };
-  const [post, setPost] = useState<Post | null>(null);     // ← 追加
-  const [isLoading, setIsLoading] = useState(true);        // ← 追加
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const foundPost = dummyPosts.find((p) => p.id === id) || null;
-      console.log("見つけた記事:", foundPost);   // ← 確認用
-      setPost(foundPost);
-      setIsLoading(false);
-    }, 1000);
+  const { id } = useParams<{ id: string }>();
+  const { data: post, setData, error } = useApi<Post>(`/api/posts/${id}`, true);
 
-    return () => clearTimeout(timer);
-  }, [id]);
-  // ① 探している途中
-  if (isLoading) {
-    return (
-      <div className="text-gray-500">
-        <FontAwesomeIcon icon={faSpinner} className="mr-1 animate-spin" />
-        Loading...
-      </div>
-    );
-  }
+  if (error) return <ErrorMessage message={error} />;
+  if (!post) return <Loading />;
 
-  // ② 探したけど見つからなかった
-  if (!post) {
-    return <div>指定idの投稿の取得に失敗しました。</div>;
-  }
-
-  // ③ 見つかった → 本文を安全にしてから表示
+  // 許可したタグだけを残す (XSS対策)
   const safeHTML = DOMPurify.sanitize(post.content, {
     ALLOWED_TAGS: ["b", "strong", "i", "em", "u", "br"],
   });
 
   return (
     <main>
-      <div className="space-y-2">
-        <div className="mb-2 text-2xl font-bold">{post.title}</div>
-        <div>
-          <Image
-            src={post.coverImage.url}
-            alt={post.title}
-            width={post.coverImage.width}
-            height={post.coverImage.height}
-            preload
-            className="rounded-xl"
+      <article className="space-y-3">
+        <AuthorLine author={post.author} createdAt={post.createdAt} />
+        <h1 className="text-2xl font-bold break-words">{post.title}</h1>
+        {post.categories.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {post.categories.map((c) => (
+              <CategoryBadge key={c.id} name={c.name} />
+            ))}
+          </div>
+        )}
+        {post.coverImageURL && <CoverImage url={post.coverImageURL} alt="" />}
+        <div
+          className="leading-relaxed break-words whitespace-pre-wrap"
+          dangerouslySetInnerHTML={{ __html: safeHTML }}
+        />
+        {post.author.isAi && (
+          <p className="text-sm text-mute">
+            この記事はAIが書きました。内容が正しいとは限りません。
+          </p>
+        )}
+        <div className="flex items-center gap-2 border-y border-line py-2">
+          <LikeButton
+            url={`/api/posts/${post.id}/like`}
+            liked={post.liked}
+            likeCount={post.likeCount}
+            onChange={(like) =>
+              setData((prev) => (prev ? { ...prev, ...like } : prev))
+            }
           />
+          {post.likedBy.length > 0 && (
+            <span className="min-w-0 truncate text-sm text-mute">
+              {post.likedBy.slice(0, 3).join("、")}
+              {post.likedBy.length > 3 && ` ほか${post.likedBy.length - 3}人`}
+              がいいねしました
+            </span>
+          )}
         </div>
-        <div dangerouslySetInnerHTML={{ __html: safeHTML }} />
-      </div>
+      </article>
+      <Comments key={post.id} postId={post.id} />
     </main>
   );
 };
+
 export default Page;

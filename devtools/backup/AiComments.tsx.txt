@@ -1,0 +1,282 @@
+"use client";
+import { useEffect, useState } from "react";
+import { cn } from "cn";
+import dayjs from "dayjs";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faHeart, faSpinner, faXmark } from "@fortawesome/free-solid-svg-icons";
+import type { Post } from "@/app/_types/Post";
+import {
+  aiPersonas,
+  customLimits,
+  isCustomPersona,
+  type AiPersona,
+} from "@/app/_types/AiPersona";
+import PersonaForm from "@/app/_components/PersonaForm";
+import PersonaIcon from "@/app/_components/PersonaIcon";
+import { ErrorMessage } from "@/app/_components/Status";
+import { subButton } from "@/app/_components/styles";
+import { apiFetch, toMessage } from "@/app/_utils/apiClient";
+import { loadJson, saveJson } from "@/app/_utils/storage";
+
+type Comment = {
+  id: string;
+  personaId: string;
+  name: string;
+  text: string;
+  createdAt: string;
+  liked: boolean;
+};
+
+// 保存しておくデータ。body は「どの内容の記事へのコメントか」の目印
+type Saved = { body: string; comments: Comment[] };
+
+const customKey = "ai-custom-personas";
+const readersPerRequest = 4;
+
+// まだコメントしていない人を優先して、ランダムに選ぶ
+const pickReaders = (comments: Comment[]): AiPersona[] => {
+  const shuffled = aiPersonas
+    .map((persona) => ({ persona, order: Math.random() }))
+    .sort((a, b) => a.order - b.order)
+    .map(({ persona }) => persona);
+  const used = new Set(comments.map((c) => c.personaId));
+  return [
+    ...shuffled.filter((p) => !used.has(p.id)),
+    ...shuffled.filter((p) => used.has(p.id)),
+  ].slice(0, readersPerRequest);
+};
+
+const requestComments = async (
+  postId: string,
+  readers: AiPersona[],
+): Promise<Comment[]> => {
+  const { comments } = await apiFetch<{
+    comments: { personaId: string; text: string }[];
+  }>(`/api/posts/${postId}/ai-comment`, "POST", {
+    personas: readers.map((r) => (r.id.startsWith("custom-") ? r : r.id)),
+  });
+  const now = new Date().toISOString();
+  return comments.map(({ personaId, text }) => ({
+    id: crypto.randomUUID(),
+    personaId,
+    name: readers.find((r) => r.id === personaId)?.name ?? "読者",
+    text,
+    createdAt: now,
+    liked: false,
+  }));
+};
+
+// 開発モードでは useEffect が2回動くため、最初の依頼は使い回して1回にする
+const firstRequests = new Map<string, Promise<Comment[]>>();
+
+const loadCustoms = (): AiPersona[] => {
+  const saved = loadJson(customKey);
+  return Array.isArray(saved)
+    ? saved.filter(isCustomPersona).slice(0, customLimits.count)
+    : [];
+};
+
+// 記事の下に出すコメント欄。開くとAIの読者たちが自動で書き込む
+// DB には保存せず、コメントといいねはこのブラウザの中にだけ残す
+const AiComments: React.FC<{ post: Post }> = ({ post }) => {
+  const storageKey = `ai-comments:${post.id}`;
+  const body = `${post.title}\n${post.content}`;
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [customs, setCustoms] = useState<AiPersona[]>([]);
+  const [isWriting, setIsWriting] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let ignore = false;
+    const start = async () => {
+      const myPersonas = loadCustoms();
+      setCustoms(myPersonas);
+
+      // 前にもらったコメントがあれば、それを表示する (記事を直したら作り直す)
+      const saved = loadJson(storageKey) as Saved | null;
+      if (saved?.body === body && Array.isArray(saved.comments)) {
+        setComments(saved.comments);
+        setIsWriting(false);
+        return;
+      }
+
+      const requestKey = `${storageKey}\n${body}`;
+      const request =
+        firstRequests.get(requestKey) ??
+        requestComments(
+          post.id,
+          [...myPersonas, ...pickReaders([])].slice(
+            0,
+            Math.max(readersPerRequest, myPersonas.length + 2),
+          ),
+        );
+      firstRequests.set(requestKey, request);
+      try {
+        const added = await request;
+        if (ignore) return;
+        setComments(added);
+        saveJson(storageKey, { body, comments: added } satisfies Saved);
+      } catch (e) {
+        if (!ignore) setError(toMessage(e));
+      } finally {
+        firstRequests.delete(requestKey);
+        if (!ignore) setIsWriting(false);
+      }
+    };
+    start();
+    return () => {
+      ignore = true;
+    };
+  }, [post.id, storageKey, body]);
+
+  const updateComments = (next: Comment[]) => {
+    setComments(next);
+    saveJson(storageKey, { body, comments: next } satisfies Saved);
+  };
+
+  const updateCustoms = (next: AiPersona[]) => {
+    setCustoms(next);
+    saveJson(customKey, next);
+  };
+
+  const addComments = async (readers: AiPersona[]) => {
+    setIsWriting(true);
+    setError(null);
+    try {
+      const added = await requestComments(post.id, readers);
+      // 待っている間に押された「いいね」を消さないよう、最新の一覧に足す
+      setComments((prev) => {
+        const next = [...prev, ...added];
+        saveJson(storageKey, { body, comments: next } satisfies Saved);
+        return next;
+      });
+    } catch (e) {
+      setError(toMessage(e));
+    } finally {
+      setIsWriting(false);
+    }
+  };
+
+  const toggleLike = (id: string) =>
+    updateComments(
+      comments.map((c) => (c.id === id ? { ...c, liked: !c.liked } : c)),
+    );
+
+  return (
+    <section className="mt-8 border-t border-slate-300 pt-5">
+      <h2 className="text-lg font-bold">コメント {comments.length}件</h2>
+      <p className="mt-1 text-sm text-slate-600">
+        コメントは、AIの読者たちがこの記事を読んで書いています。
+      </p>
+
+      <ul className="mt-2 divide-y divide-slate-200" aria-live="polite">
+        {comments.map((comment) => (
+          <li key={comment.id} className="flex gap-3 py-4">
+            <PersonaIcon personaId={comment.personaId} name={comment.name} />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 text-sm">
+                <span className="font-bold">{comment.name}</span>
+                <span className="rounded bg-slate-200 px-1.5 text-xs text-slate-700">
+                  AI
+                </span>
+                <time dateTime={comment.createdAt} className="text-slate-600">
+                  {dayjs(comment.createdAt).format("M/D HH:mm")}
+                </time>
+              </div>
+              <p className="mt-1 leading-relaxed break-words whitespace-pre-wrap">
+                {comment.text}
+              </p>
+              <button
+                type="button"
+                aria-pressed={comment.liked}
+                onClick={() => toggleLike(comment.id)}
+                className={cn(
+                  "mt-1 -ml-2 cursor-pointer rounded-full px-2 py-1 text-sm hover:bg-pink-50",
+                  comment.liked ? "font-bold text-pink-600" : "text-slate-600",
+                )}
+              >
+                <FontAwesomeIcon
+                  icon={faHeart}
+                  className={cn("mr-1.5", !comment.liked && "opacity-40")}
+                />
+                いいね{comment.liked && " 1"}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {isWriting && (
+        <div className="py-3 text-sm text-slate-600" role="status">
+          <FontAwesomeIcon icon={faSpinner} className="mr-1.5 animate-spin" />
+          読者がコメントを書いています...
+        </div>
+      )}
+      <ErrorMessage message={error} />
+
+      <button
+        type="button"
+        disabled={isWriting}
+        onClick={() => addComments(pickReaders(comments))}
+        className={cn(subButton, "mt-3")}
+      >
+        ほかの読者にも読んでもらう
+      </button>
+
+      <details className="mt-5 rounded-md border border-slate-300 px-4 py-3">
+        <summary className="cursor-pointer font-bold">
+          好きなキャラを読者に加える
+        </summary>
+        {customs.length > 0 && (
+          <ul className="mt-3 space-y-2">
+            {customs.map((persona) => (
+              <li
+                key={persona.id}
+                className="flex items-center justify-between gap-2"
+              >
+                <span className="min-w-0 font-bold break-words">
+                  {persona.name}
+                </span>
+                <span className="flex shrink-0 gap-2">
+                  <button
+                    type="button"
+                    disabled={isWriting}
+                    onClick={() => addComments([persona])}
+                    className={subButton}
+                  >
+                    コメントをもらう
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`${persona.name}を外す`}
+                    onClick={() =>
+                      updateCustoms(customs.filter((c) => c.id !== persona.id))
+                    }
+                    className={subButton}
+                  >
+                    <FontAwesomeIcon icon={faXmark} />
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {customs.length < customLimits.count ? (
+          <PersonaForm
+            disabled={isWriting}
+            onAdd={(persona) => {
+              updateCustoms([...customs, persona]);
+              addComments([persona]);
+            }}
+          />
+        ) : (
+          <p className="mt-3 text-sm text-slate-600">
+            追加できるのは{customLimits.count}人までです。
+          </p>
+        )}
+      </details>
+    </section>
+  );
+};
+
+export default AiComments;

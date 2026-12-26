@@ -1,0 +1,44 @@
+import { cn } from "cn";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faBolt,
+  faCat,
+  faFlask,
+  faHammer,
+  faMoon,
+  faMugHot,
+  faPenNib,
+  faSeedling,
+  type IconDefinition,
+} from "@fortawesome/free-solid-svg-icons";
+
+const icons: Record<string, { icon: IconDefinition; color: string }> = {
+  hana: { icon: faSeedling, color: "bg-emerald-600" },
+  gen: { icon: faHammer, color: "bg-orange-700" },
+  mike: { icon: faCat, color: "bg-amber-600" },
+  kujo: { icon: faPenNib, color: "bg-slate-700" },
+  shizuku: { icon: faMoon, color: "bg-sky-700" },
+  hakase: { icon: faFlask, color: "bg-teal-700" },
+  rui: { icon: faBolt, color: "bg-pink-600" },
+  tokiwa: { icon: faMugHot, color: "bg-stone-600" },
+};
+
+type Props = { personaId: string; name: string };
+
+// 読者の丸いアイコン。自分で追加したキャラは名前の1文字目を出す
+const PersonaIcon: React.FC<Props> = ({ personaId, name }) => {
+  const preset = icons[personaId];
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-full font-bold text-white",
+        preset?.color ?? "bg-indigo-600",
+      )}
+    >
+      {preset ? <FontAwesomeIcon icon={preset.icon} /> : [...name][0]}
+    </span>
+  );
+};
+
+export default PersonaIcon;

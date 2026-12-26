@@ -1,0 +1,249 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { cn } from "cn";
+import Avatar, { colorClass } from "@/app/_components/Avatar";
+import { ErrorMessage } from "@/app/_components/Status";
+import { primaryButton, subButton, textInput } from "@/app/_components/styles";
+import {
+  contentTypes,
+  userColors,
+  userIcons,
+  userLimits,
+  type ContentType,
+  type UserColor,
+  type UserInput,
+} from "@/app/_types/User";
+import { toMessage } from "@/app/_utils/apiClient";
+import { resizeToSquare } from "@/app/_utils/resizeToSquare";
+import { validateUser } from "@/lib/validators";
+
+type Props = {
+  initial: UserInput;
+  submitLabel: string;
+  backHref: string;
+  onSubmit: (input: UserInput) => Promise<void>;
+};
+
+const iconLabels: Record<(typeof userIcons)[number], string> = {
+  seedling: "芽",
+  hammer: "金づち",
+  cat: "猫",
+  pen: "ペン",
+  moon: "月",
+  flask: "フラスコ",
+  bolt: "いなずま",
+  mug: "マグカップ",
+  dog: "犬",
+  music: "音楽",
+  palette: "パレット",
+  gamepad: "ゲーム",
+  book: "本",
+  utensils: "食事",
+  star: "星",
+  ghost: "おばけ",
+};
+const colorLabels: Record<UserColor, string> = {
+  emerald: "緑",
+  orange: "オレンジ",
+  amber: "黄",
+  slate: "灰",
+  sky: "水色",
+  indigo: "藍",
+  pink: "ピンク",
+  stone: "ベージュ",
+};
+
+// ユーザーの追加と編集の両方で使うフォーム
+const UserForm: React.FC<Props> = (props) => {
+  const { initial, submitLabel, backHref, onSubmit } = props;
+  const [input, setInput] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const change = (patch: Partial<UserInput>) => {
+    setInput((prev) => ({ ...prev, ...patch }));
+    setError(null);
+  };
+
+  const chooseImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // 同じ画像をもう一度選べるようにする
+    if (!file) return;
+    try {
+      change({ image: await resizeToSquare(file) });
+    } catch {
+      setError("この画像は読み込めませんでした。別の画像を選んでください。");
+    }
+  };
+
+  const handleSubmit = async (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    const message = validateUser(input);
+    setError(message);
+    if (message) return;
+    setIsSaving(true);
+    try {
+      await onSubmit(input);
+    } catch (err) {
+      setError(toMessage(err));
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <div className="flex items-center gap-4">
+        <Avatar
+          icon={input.icon}
+          color={input.color}
+          image={input.image}
+          size="lg"
+        />
+        <div className="min-w-0 flex-1">
+          <label htmlFor="user-name" className="mb-1 block font-bold">
+            名前
+          </label>
+          <input
+            id="user-name"
+            type="text"
+            value={input.name}
+            maxLength={userLimits.name}
+            onChange={(e) => change({ name: e.target.value })}
+            className={textInput}
+          />
+        </div>
+      </div>
+
+      <fieldset>
+        <legend className="mb-2 font-bold">アイコン</legend>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <label
+            className={cn(
+              subButton,
+              "focus-within:outline-2 focus-within:outline-accent",
+            )}
+          >
+            画像を選ぶ
+            <input
+              type="file"
+              accept="image/*"
+              onChange={chooseImage}
+              className="sr-only"
+            />
+          </label>
+          {input.image && (
+            <button
+              type="button"
+              onClick={() => change({ image: null })}
+              className={subButton}
+            >
+              画像をやめる
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {userIcons.map((icon) => (
+            <button
+              key={icon}
+              type="button"
+              aria-label={iconLabels[icon]}
+              aria-pressed={!input.image && input.icon === icon}
+              onClick={() => change({ icon, image: null })}
+              className={cn(
+                "cursor-pointer rounded-full ring-offset-2 ring-offset-ink",
+                !input.image && input.icon === icon
+                  ? "ring-2 ring-accent"
+                  : "opacity-60 hover:opacity-100",
+              )}
+            >
+              <Avatar icon={icon} color={input.color} />
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className="mb-2 font-bold">色</legend>
+        <div className="flex flex-wrap gap-3">
+          {(Object.keys(userColors) as UserColor[]).map((color) => (
+            <button
+              key={color}
+              type="button"
+              aria-label={colorLabels[color]}
+              aria-pressed={input.color === color}
+              onClick={() => change({ color })}
+              className={cn(
+                "size-8 cursor-pointer rounded-full ring-offset-2 ring-offset-ink",
+                colorClass[color],
+                input.color === color && "ring-2 ring-accent",
+              )}
+            />
+          ))}
+        </div>
+      </fieldset>
+
+      <div>
+        <label htmlFor="user-style" className="mb-1 block font-bold">
+          性格と口調
+        </label>
+        <textarea
+          id="user-style"
+          rows={3}
+          value={input.style}
+          maxLength={userLimits.style}
+          placeholder="例: のんびり屋。タメ口で、だじゃれをよく言う"
+          onChange={(e) => change({ style: e.target.value })}
+          className={textInput}
+        />
+      </div>
+
+      <div>
+        <label htmlFor="user-topic" className="mb-1 block font-bold">
+          よく書く話題
+        </label>
+        <input
+          id="user-topic"
+          type="text"
+          value={input.topic}
+          maxLength={userLimits.topic}
+          placeholder="例: 星座、宇宙のふしぎ"
+          onChange={(e) => change({ topic: e.target.value })}
+          className={textInput}
+        />
+      </div>
+
+      <fieldset>
+        <legend className="mb-1 font-bold">投稿する内容</legend>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          {(Object.keys(contentTypes) as ContentType[]).map((type) => (
+            <label
+              key={type}
+              className="flex cursor-pointer items-center gap-1.5"
+            >
+              <input
+                type="radio"
+                name="contentType"
+                checked={input.contentType === type}
+                onChange={() => change({ contentType: type })}
+                className="size-4 accent-accent"
+              />
+              {contentTypes[type]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <ErrorMessage message={error} />
+      <div className="flex gap-2">
+        <button type="submit" disabled={isSaving} className={primaryButton}>
+          {isSaving ? "保存中..." : submitLabel}
+        </button>
+        <Link href={backHref} className={subButton}>
+          戻る
+        </Link>
+      </div>
+    </form>
+  );
+};
+
+export default UserForm;

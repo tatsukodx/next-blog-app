@@ -1,0 +1,67 @@
+"use client";
+import { useState } from "react";
+import { primaryButton, textInput } from "@/app/_components/styles";
+import { customLimits, type AiPersona } from "@/app/_types/AiPersona";
+
+type Props = {
+  disabled: boolean;
+  onAdd: (persona: AiPersona) => void;
+};
+
+// 自分で考えたキャラを、コメントする読者に加えるフォーム
+const PersonaForm: React.FC<Props> = ({ disabled, onAdd }) => {
+  const [name, setName] = useState("");
+  const [style, setStyle] = useState("");
+
+  const handleSubmit = (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    onAdd({
+      id: `custom-${Date.now()}`,
+      name: name.trim(),
+      style: style.trim(),
+    });
+    setName("");
+    setStyle("");
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-3 space-y-3">
+      <div>
+        <label htmlFor="persona-name" className="mb-1 block text-sm font-bold">
+          名前
+        </label>
+        <input
+          id="persona-name"
+          type="text"
+          value={name}
+          maxLength={customLimits.name}
+          onChange={(e) => setName(e.target.value)}
+          className={textInput}
+        />
+      </div>
+      <div>
+        <label htmlFor="persona-style" className="mb-1 block text-sm font-bold">
+          性格と口調
+        </label>
+        <textarea
+          id="persona-style"
+          rows={3}
+          value={style}
+          maxLength={customLimits.style}
+          placeholder="例: のんびり屋。タメ口で、だじゃれをよく言う"
+          onChange={(e) => setStyle(e.target.value)}
+          className={textInput}
+        />
+      </div>
+      <button
+        type="submit"
+        disabled={disabled || !name.trim() || !style.trim()}
+        className={primaryButton}
+      >
+        追加してコメントをもらう
+      </button>
+    </form>
+  );
+};
+
+export default PersonaForm;

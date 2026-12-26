@@ -23,7 +23,7 @@ const Page: React.FC = () => {
     <main>
       <div className="mb-3 text-2xl font-bold">郵便番号 {code} の検索</div>
       <div className="mb-1 font-bold">実行結果</div>
-      <pre className="rounded-md bg-slate-100 p-3 text-sm">{response}</pre>
+      <pre className="rounded-md bg-slate-100 p-3 text-sm text-slate-900">{response}</pre>
     </main>
   );
 };

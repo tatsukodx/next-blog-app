@@ -1,0 +1,17 @@
+// ブラウザの localStorage に JSON で保存・読み込みする
+// 使えない環境 (容量オーバーなど) でも、画面は止めない
+export const loadJson = (key: string): unknown => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
+};
+
+export const saveJson = (key: string, value: unknown): void => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.warn("ブラウザに保存できませんでした", e);
+  }
+};

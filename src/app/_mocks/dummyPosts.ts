@@ -1,6 +1,13 @@
 import type { Post } from "@/app/_types/Post";
+import type { CoverImage } from "@/app/_types/CoverImage";
 
-const dummyPosts: Post[] = [
+// 第06回で使ったモックデータ (現在は自作APIに切り替え済み)
+type MockPost = Pick<
+  Post,
+  "id" | "title" | "content" | "createdAt" | "categories"
+> & { coverImage: CoverImage };
+
+const dummyPosts: MockPost[] = [
   {
     id: "1d4cbd35-6ec2-4f34-b3e7-4a9b35a60d1a",
     createdAt: "2026-10-26T22:48:30.156Z",

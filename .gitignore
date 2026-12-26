@@ -42,3 +42,11 @@ next-env.d.ts
 
 # httpYac (APIキーを含むため除外)
 /devtools/httpYac
+
+# Prisma (生成コードとローカルDBは除外)
+/src/generated/prisma
+*.db
+*.db-journal
+
+# ユーザー・いいね・コメントの保存先
+/data

@@ -1,5 +1,5 @@
 import type { Category } from "./Category";
-import type { CoverImage } from "./CoverImage";
+import type { Author } from "./User";
 
 export type Post = {
   id: string;
@@ -7,5 +7,10 @@ export type Post = {
   content: string;
   createdAt: string;
   categories: Category[];
-  coverImage: CoverImage;
+  coverImageURL: string;
+  author: Author;
+  likeCount: number;
+  liked: boolean; // 自分がいいねしたか
+  likedBy: string[]; // いいねしたユーザーの名前
+  commentCount: number;
 };

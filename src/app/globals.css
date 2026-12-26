@@ -1,1 +1,126 @@
 @import "tailwindcss";
+
+@theme {
+  /* Blogal の色。暗い紺紫を土台に、黄色と各ユーザーの色をアクセントにする */
+  --color-ink: #13111c; /* 背景 */
+  --color-panel: #1e1b2b; /* カード */
+  --color-line: #353047; /* 線 */
+  --color-fog: #f2f0f8; /* 文字 */
+  --color-mute: #aca6c2; /* 控えめな文字 */
+  --color-accent: #ffd84d; /* 目立たせるボタン */
+
+  --animate-rise: rise 0.5s ease-out backwards;
+  --animate-pop: pop 0.45s ease-out;
+  --animate-bump: bump 0.35s ease-out;
+  --animate-bob: bob 3s ease-in-out infinite;
+  --animate-tail: tail 0.7s ease-in-out infinite;
+  --animate-bubble: bubble 7s ease-in infinite;
+  --animate-food: food 1.6s ease-in infinite;
+  --animate-burst: burst 0.6s ease-out forwards;
+
+  /* カードが下からふわっと出る */
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+  /* いいねを押したときのハート */
+  @keyframes pop {
+    40% {
+      transform: scale(1.5) rotate(-12deg);
+    }
+  }
+  /* 数字が増えたとき */
+  @keyframes bump {
+    40% {
+      transform: translateY(-5px);
+    }
+  }
+  /* 魚が上下にゆれる */
+  @keyframes bob {
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes tail {
+    50% {
+      transform: scaleX(0.65);
+    }
+  }
+  /* 泡がのぼる */
+  @keyframes bubble {
+    0% {
+      opacity: 0;
+      transform: translateY(0);
+    }
+    15% {
+      opacity: 0.6;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(12px, -240px);
+    }
+  }
+  /* エサが沈む */
+  @keyframes food {
+    0% {
+      opacity: 1;
+      transform: translateY(-10px);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(200px);
+    }
+  }
+  /* いいねの泡がはじける */
+  @keyframes burst {
+    from {
+      opacity: 1;
+      transform: rotate(var(--angle)) translateY(-6px);
+    }
+    to {
+      opacity: 0;
+      transform: rotate(var(--angle)) translateY(-22px);
+    }
+  }
+}
+
+html {
+  color-scheme: dark;
+  overflow-x: clip;
+}
+
+/* 水槽。中の魚は、水槽の幅 (100cqw) ぶん右へ泳ぐ */
+.tank {
+  container-type: inline-size;
+}
+.fish {
+  animation: swim linear infinite;
+}
+.fish:hover,
+.fish:focus-within {
+  animation-play-state: paused;
+  z-index: 10;
+}
+@keyframes swim {
+  from {
+    transform: translateX(-90px);
+  }
+  to {
+    transform: translateX(100cqw);
+  }
+}
+
+/* 動きを減らす設定の人には、止まった状態で見せる */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .fish {
+    left: var(--rest);
+  }
+}
