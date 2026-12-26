@@ -2,13 +2,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import Avatar from "@/app/_components/Avatar";
 import DeleteButton from "@/app/_components/DeleteButton";
 import PostList from "@/app/_components/PostList";
 import ProfileCard from "@/app/_components/ProfileCard";
 import { ErrorMessage, Loading } from "@/app/_components/Status";
 import { primaryButton, subButton } from "@/app/_components/styles";
 import type { Post } from "@/app/_types/Post";
-import { contentTypes, type User } from "@/app/_types/User";
+import type { Author, Profile, User } from "@/app/_types/User";
 import { apiFetch, toMessage } from "@/app/_utils/apiClient";
 import { activityEvent, useApi } from "@/app/_utils/useApi";
 
@@ -16,6 +17,7 @@ const Page: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { data: users, error } = useApi<User[]>("/api/users");
+  const { data: profile } = useApi<Profile>("/api/profile");
   const { data: allPosts, error: postsError } = useApi<Post[]>(
     "/api/posts",
     true,
@@ -29,6 +31,31 @@ const Page: React.FC = () => {
   if (!user) return <ErrorMessage message="ユーザーが見つかりませんでした" />;
 
   const posts = allPosts?.filter((p) => p.author.id === id);
+
+  // 関係のある相手の、名前とアイコン
+  const relations = user.relations.flatMap(
+    ({
+      userId,
+      label,
+    }): {
+      person: Pick<Author, "name" | "icon" | "color" | "image">;
+      href: string;
+      label: string;
+    }[] => {
+      if (userId === "owner") {
+        const name = profile?.name ?? "管理人";
+        return [
+          {
+            person: { name, icon: "owner", color: "slate", image: null },
+            href: "/about",
+            label,
+          },
+        ];
+      }
+      const person = users.find((u) => u.id === userId);
+      return person ? [{ person, href: `/users/${userId}`, label }] : [];
+    },
+  );
 
   const askPost = async () => {
     setIsWriting(true);
@@ -47,9 +74,35 @@ const Page: React.FC = () => {
     <main>
       <ProfileCard author={{ ...user, isAi: true }} posts={posts}>
         <p className="mt-2 leading-relaxed break-words">{user.style}</p>
-        <p className="mt-1 text-sm break-words text-mute">
-          {contentTypes[user.contentType]}：{user.topic}
-        </p>
+        {user.topic && (
+          <p className="mt-1 text-sm break-words text-mute">
+            好きなもの：{user.topic}
+          </p>
+        )}
+        {relations.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {relations.map(({ person, href, label }) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  className="flex items-center gap-2 rounded-full border border-line py-1 pr-3 pl-1 text-sm hover:border-mute"
+                >
+                  <span className="origin-left scale-75">
+                    <Avatar
+                      icon={person.icon}
+                      color={person.color}
+                      image={person.image}
+                    />
+                  </span>
+                  <span className="-ml-3 min-w-0 break-words">
+                    <b>{person.name}</b>
+                    <span className="ml-1.5 text-mute">{label}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="mt-4 flex flex-wrap gap-2">
           <button
             type="button"

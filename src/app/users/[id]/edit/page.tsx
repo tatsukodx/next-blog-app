@@ -24,6 +24,7 @@ const Page: React.FC = () => {
     <main>
       <h1 className="mb-4 text-2xl font-bold">ユーザーの編集</h1>
       <UserForm
+        userId={id}
         initial={user}
         submitLabel="変更を保存"
         backHref={`/users/${id}`}

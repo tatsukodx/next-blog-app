@@ -1,8 +1,8 @@
 import {
-  contentTypes,
   userColors,
   userIcons,
   userLimits,
+  type Relation,
   type UserInput,
 } from "@/app/_types/User";
 
@@ -80,23 +80,42 @@ export const validateUser = (input: UserInput): string | null => {
     value.trim().length < 1 || value.trim().length > max
       ? `${label}は1文字以上${max}文字以内で入力してください。`
       : null;
+  if (input.topic.trim().length > userLimits.topic) {
+    return `好きなものは${userLimits.topic}文字以内で入力してください。`;
+  }
+  if (input.relations.length > userLimits.relations) {
+    return `関係は${userLimits.relations}人までです。`;
+  }
+  const relationIds = input.relations.map((r) => r.userId);
+  if (new Set(relationIds).size !== relationIds.length) {
+    return "同じ相手との関係が2つあります。1つにまとめてください。";
+  }
   return (
     check("名前", input.name, userLimits.name) ??
     check("性格と口調", input.style, userLimits.style) ??
-    check("よく書く話題", input.topic, userLimits.topic)
+    input.relations
+      .map((r) => check("関係", r.label, userLimits.relation))
+      .find((message) => message !== null) ??
+    null
   );
+};
+
+const isRelation = (value: unknown): value is Relation => {
+  if (typeof value !== "object" || value === null) return false;
+  const { userId, label } = value as Partial<Relation>;
+  return typeof userId === "string" && !!userId && typeof label === "string";
 };
 
 export const parseUserInput = (body: unknown): UserInput | null => {
   if (typeof body !== "object" || body === null) return null;
-  const { name, style, topic, contentType, icon, color, image } =
+  const { name, style, topic, relations, icon, color, image } =
     body as Partial<UserInput>;
   if (
     typeof name !== "string" ||
     typeof style !== "string" ||
     typeof topic !== "string" ||
-    !contentType ||
-    !Object.hasOwn(contentTypes, contentType) ||
+    !Array.isArray(relations) ||
+    !relations.every(isRelation) ||
     !icon ||
     !userIcons.includes(icon) ||
     !color ||
@@ -109,7 +128,11 @@ export const parseUserInput = (body: unknown): UserInput | null => {
     name: name.trim(),
     style: style.trim(),
     topic: topic.trim(),
-    contentType,
+    relations: relations.map(({ userId, label, auto }) => ({
+      userId,
+      label: label.trim(),
+      ...(auto === true && { auto }),
+    })),
     icon,
     color,
     image,

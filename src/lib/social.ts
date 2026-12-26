@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Post } from "@/app/_types/Post";
 import type { Author, Comment, Profile, User } from "@/app/_types/User";
 import { defaultUsers } from "@/lib/defaultUsers";
+import { syncRelations } from "@/lib/relations";
 
 // schema.prisma を変えずに「書いた人・いいね・コメント」を扱うため、
 // それらは data/social.json という1つのファイルに保存する
@@ -10,12 +11,13 @@ const filePath = path.join(process.cwd(), "data", "social.json");
 
 export const ME = "me"; // サイトを見ている自分を表すID
 
-type StoredComment = {
+export type StoredComment = {
   id: string;
   userId: string;
   text: string;
   createdAt: string;
   likes: string[]; // いいねした人のID
+  replyTo?: string; // 返信先のコメントのID
 };
 
 export type Social = {
@@ -56,8 +58,14 @@ export const readSocial = async (): Promise<Social> => {
     ...initialSocial(),
     ...(JSON.parse(text) as Partial<Social>),
   };
-  // 画像を選べるようになる前に作ったユーザーには image が無いので補う
-  social.users = social.users.map((u) => ({ ...u, image: u.image ?? null }));
+  // 機能を増やす前に作ったユーザーに無い項目を補う
+  social.users = syncRelations(
+    social.users.map((u) => ({
+      ...u,
+      image: u.image ?? null,
+      relations: u.relations ?? [],
+    })),
+  );
   return social;
 };
 
@@ -88,7 +96,10 @@ export const updateSocial = <T>(change: (social: Social) => T): Promise<T> => {
 export const toggleId = (ids: string[], id: string): string[] =>
   ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id];
 
-const toAuthor = (social: Social, userId: string | undefined): Author => {
+export const toAuthor = (
+  social: Social,
+  userId: string | undefined,
+): Author => {
   if (!userId) {
     return {
       id: "owner",
@@ -119,15 +130,23 @@ const toAuthor = (social: Social, userId: string | undefined): Author => {
       };
 };
 
-export const toComments = (social: Social, postId: string): Comment[] =>
-  (social.comments[postId] ?? []).map((c) => ({
-    id: c.id,
-    text: c.text,
-    createdAt: c.createdAt,
-    author: toAuthor(social, c.userId),
-    likeCount: c.likes.length,
-    liked: c.likes.includes(ME),
-  }));
+export const toComments = (social: Social, postId: string): Comment[] => {
+  const list = social.comments[postId] ?? [];
+  return list.map((c) => {
+    const parent = list.find((p) => p.id === c.replyTo);
+    return {
+      id: c.id,
+      text: c.text,
+      createdAt: c.createdAt,
+      author: toAuthor(social, c.userId),
+      likeCount: c.likes.length,
+      liked: c.likes.includes(ME),
+      replyTo: parent
+        ? { id: parent.id, name: toAuthor(social, parent.userId).name }
+        : null,
+    };
+  });
+};
 
 type BasePost = Omit<
   Post,

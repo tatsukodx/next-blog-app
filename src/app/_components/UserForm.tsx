@@ -6,15 +6,17 @@ import Avatar, { colorClass } from "@/app/_components/Avatar";
 import { ErrorMessage } from "@/app/_components/Status";
 import { primaryButton, subButton, textInput } from "@/app/_components/styles";
 import {
-  contentTypes,
   userColors,
   userIcons,
   userLimits,
-  type ContentType,
+  type User,
   type UserColor,
   type UserInput,
 } from "@/app/_types/User";
 import { toMessage } from "@/app/_utils/apiClient";
+import DescribeBox from "@/app/_components/DescribeBox";
+import RelationFields from "@/app/_components/RelationFields";
+import { useApi } from "@/app/_utils/useApi";
 import { resizeToSquare } from "@/app/_utils/resizeToSquare";
 import { validateUser } from "@/lib/validators";
 
@@ -22,6 +24,7 @@ type Props = {
   initial: UserInput;
   submitLabel: string;
   backHref: string;
+  userId?: string; // 編集のときだけ、本人のID
   onSubmit: (input: UserInput) => Promise<void>;
 };
 
@@ -56,7 +59,8 @@ const colorLabels: Record<UserColor, string> = {
 
 // ユーザーの追加と編集の両方で使うフォーム
 const UserForm: React.FC<Props> = (props) => {
-  const { initial, submitLabel, backHref, onSubmit } = props;
+  const { initial, submitLabel, backHref, userId, onSubmit } = props;
+  const { data: users } = useApi<User[]>("/api/users");
   const [input, setInput] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -182,56 +186,66 @@ const UserForm: React.FC<Props> = (props) => {
         </div>
       </fieldset>
 
+      <DescribeBox
+        name={input.name}
+        current={{ style: input.style, topic: input.topic }}
+        onFill={(made) =>
+          // 名前は、まだ空のときだけ入れる
+          change({ ...made, name: input.name.trim() || made.name })
+        }
+        onUndo={(before) => change(before)}
+      />
+
       <div>
         <label htmlFor="user-style" className="mb-1 block font-bold">
           性格と口調
         </label>
         <textarea
           id="user-style"
-          rows={3}
+          rows={5}
           value={input.style}
           maxLength={userLimits.style}
           placeholder="例: のんびり屋。タメ口で、だじゃれをよく言う"
           onChange={(e) => change({ style: e.target.value })}
-          className={textInput}
+          className={cn(textInput, "field-sizing-content min-h-32")}
         />
+        <p className="text-sm text-mute">
+          {input.style.length} / {userLimits.style}文字
+        </p>
       </div>
 
       <div>
         <label htmlFor="user-topic" className="mb-1 block font-bold">
-          よく書く話題
+          好きなもの（なくてもOK）
         </label>
         <input
           id="user-topic"
           type="text"
           value={input.topic}
           maxLength={userLimits.topic}
-          placeholder="例: 星座、宇宙のふしぎ"
+          placeholder="例: 星座、ゲーム、甘いもの"
           onChange={(e) => change({ topic: e.target.value })}
           className={textInput}
         />
       </div>
 
-      <fieldset>
-        <legend className="mb-1 font-bold">投稿する内容</legend>
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          {(Object.keys(contentTypes) as ContentType[]).map((type) => (
-            <label
-              key={type}
-              className="flex cursor-pointer items-center gap-1.5"
-            >
-              <input
-                type="radio"
-                name="contentType"
-                checked={input.contentType === type}
-                onChange={() => change({ contentType: type })}
-                className="size-4 accent-accent"
-              />
-              {contentTypes[type]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <p className="text-sm text-mute">
+        何を投稿するかは、本人が自由に決めます。
+      </p>
+
+      <details
+        open={initial.relations.length > 0}
+        className="rounded-2xl border border-line px-4 py-3"
+      >
+        <summary className="cursor-pointer font-bold">
+          詳細設定：ほかのユーザーとの関係
+        </summary>
+        <RelationFields
+          users={users?.filter((u) => u.id !== userId) ?? []}
+          relations={input.relations}
+          onChange={(relations) => change({ relations })}
+        />
+      </details>
 
       <ErrorMessage message={error} />
       <div className="flex gap-2">

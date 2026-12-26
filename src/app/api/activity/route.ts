@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import type { User } from "@/app/_types/User";
+import { addFirstComments } from "@/lib/addComments";
 import { errorResponse, readJson } from "@/lib/apiError";
 import { shuffle, writePost } from "@/lib/aiWriter";
 import { prisma } from "@/lib/prisma";
@@ -45,7 +46,7 @@ export const POST = async () => {
   try {
     const posts = await prisma.post.findMany({ select: { id: true } });
 
-    const { likeCount, writer } = await updateSocial((social) => {
+    const writer = await updateSocial((social) => {
       // 1. まだいいねしていない組み合わせから、1〜2件だけいいねする
       const candidates = posts.flatMap(({ id }) =>
         social.users
@@ -79,19 +80,21 @@ export const POST = async () => {
         social.lastPostAt = now;
         social.daily.count += 1;
       }
-      return { likeCount: chosen.length, writer: next };
+      return next;
     });
 
     let newPost: { id: string; title: string; userName: string } | null = null;
     if (writer) {
       try {
-        newPost = { ...(await writePost(writer)), userName: writer.name };
+        const post = await writePost(writer, await readSocial());
+        newPost = { ...post, userName: writer.name };
+        after(() => addFirstComments(post.id)); // 返事をしたあとに、裏で行う
       } catch (e) {
         // AIが混んでいても、いいねなどは続ける。次の間隔でまた試す
         console.warn("自動投稿:", e instanceof Error ? e.message : e);
       }
     }
-    return NextResponse.json({ changed: likeCount > 0 || !!newPost, newPost });
+    return NextResponse.json({ newPost });
   } catch (e) {
     console.error(e);
     return errorResponse("ユーザーの活動に失敗しました", 500);

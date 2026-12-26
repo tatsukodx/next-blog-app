@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { addFirstComments } from "@/lib/addComments";
 import { prisma } from "@/lib/prisma";
 import { errorResponse, readJson } from "@/lib/apiError";
 import { parsePostInput, validatePost } from "@/lib/validators";
@@ -26,6 +27,7 @@ export const POST = async (req: Request) => {
         },
       },
     });
+    after(() => addFirstComments(post.id)); // 返事をしたあとに、裏で行う
     return NextResponse.json(post);
   } catch (e) {
     console.error(e);

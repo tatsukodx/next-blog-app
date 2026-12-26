@@ -17,12 +17,13 @@ const ActivityRunner: React.FC = () => {
       if (isRunning || document.hidden) return; // 見ていないときは動かさない
       isRunning = true;
       try {
-        const result = await apiFetch<{
-          changed: boolean;
-          newPost: NewPost | null;
-        }>("/api/activity", "POST");
+        const result = await apiFetch<{ newPost: NewPost | null }>(
+          "/api/activity",
+          "POST",
+        );
         if (result.newPost) setNewPost(result.newPost);
-        if (result.changed) window.dispatchEvent(new Event(activityEvent));
+        // いいねやコメントが増えているかもしれないので、毎回取り直してもらう
+        window.dispatchEvent(new Event(activityEvent));
       } catch (e) {
         console.warn(e);
       } finally {

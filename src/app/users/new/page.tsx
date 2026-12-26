@@ -8,7 +8,7 @@ const emptyUser: UserInput = {
   name: "",
   style: "",
   topic: "",
-  contentType: "both",
+  relations: [],
   icon: "star",
   color: "indigo",
   image: null,

@@ -50,3 +50,6 @@ next-env.d.ts
 
 # ユーザー・いいね・コメントの保存先
 /data
+
+# 作業中の控え
+/devtools/backup

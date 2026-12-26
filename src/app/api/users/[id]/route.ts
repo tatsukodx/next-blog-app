@@ -23,7 +23,16 @@ export const PUT = async (req: Request, { params }: Context) => {
     }
     const user = await updateSocial((social) => {
       const index = social.users.findIndex((u) => u.id === id);
-      return index < 0 ? null : (social.users[index] = { ...input, id, image });
+      if (index < 0) return null;
+      // 関係を消したら、相手側の関係も一緒に消す
+      const removedIds = social.users[index].relations
+        .map((r) => r.userId)
+        .filter((userId) => !input.relations.some((r) => r.userId === userId));
+      for (const other of social.users) {
+        if (!removedIds.includes(other.id)) continue;
+        other.relations = other.relations.filter((r) => r.userId !== id);
+      }
+      return (social.users[index] = { ...input, id, image });
     });
     if (!user) return errorResponse("ユーザーが見つかりませんでした", 404);
     return NextResponse.json(user);
@@ -39,7 +48,12 @@ export const DELETE = async (_req: Request, { params }: Context) => {
   try {
     const found = await updateSocial((social) => {
       if (!social.users.some((u) => u.id === id)) return false;
-      social.users = social.users.filter((u) => u.id !== id);
+      social.users = social.users
+        .filter((u) => u.id !== id)
+        .map((u) => ({
+          ...u,
+          relations: u.relations.filter((r) => r.userId !== id),
+        }));
       for (const postId of Object.keys(social.likes)) {
         social.likes[postId] = social.likes[postId].filter((u) => u !== id);
       }

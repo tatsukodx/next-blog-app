@@ -18,6 +18,17 @@ const loadOrAsk = async (url: string): Promise<Comment[]> => {
   return saved.length > 0 ? saved : apiFetch<Comment[]>(url, "POST");
 };
 
+// 返信を、元のコメントのすぐ下に並べ替える
+const toThreads = (comments: Comment[]): Comment[] => {
+  const rootOf = (comment: Comment): Comment => {
+    const parent = comments.find((c) => c.id === comment.replyTo?.id);
+    return parent ? rootOf(parent) : comment;
+  };
+  return comments
+    .filter((c) => !c.replyTo)
+    .flatMap((root) => comments.filter((c) => rootOf(c).id === root.id));
+};
+
 // 記事のコメント欄。まだ1件も無ければ、AIユーザーたちが自動で書き込む
 const Comments: React.FC<{ postId: string }> = ({ postId }) => {
   const url = `/api/posts/${postId}/ai-comment`;
@@ -62,10 +73,18 @@ const Comments: React.FC<{ postId: string }> = ({ postId }) => {
     <section id="comments" className="mt-8">
       <h2 className="text-lg font-bold">コメント {comments.length}件</h2>
       <ul className="divide-y divide-line" aria-live="polite">
-        {comments.map((comment) => (
-          <li key={comment.id} className="pt-4 pb-2">
+        {toThreads(comments).map((comment) => (
+          <li
+            key={comment.id}
+            className={cn("animate-rise pt-4 pb-2", comment.replyTo && "ml-10")}
+          >
             <AuthorLine author={comment.author} createdAt={comment.createdAt} />
             <div className="ml-12.5">
+              {comment.replyTo && (
+                <p className="text-sm text-mute">
+                  {comment.replyTo.name}への返信
+                </p>
+              )}
               <p className="leading-relaxed break-words whitespace-pre-wrap">
                 {comment.text}
               </p>
