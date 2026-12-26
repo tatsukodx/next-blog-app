@@ -7,6 +7,7 @@ import PostForm from "@/app/_components/PostForm";
 import { ErrorMessage, Loading } from "@/app/_components/Status";
 import { apiFetch } from "@/app/_utils/apiClient";
 import { useApi } from "@/app/_utils/useApi";
+import { addHashtags } from "@/lib/hashtags";
 import type { PostInput } from "@/lib/validators";
 
 const Page: React.FC = () => {
@@ -38,9 +39,12 @@ const Page: React.FC = () => {
       <PostForm
         initial={{
           title: post.title,
-          content: post.content,
+          // 本文に書かれていない # も、ここで直せるように書き足す
+          content: addHashtags(
+            post.content,
+            post.categories.map((c) => c.name),
+          ),
           coverImageURL: post.coverImageURL,
-          categoryIds: post.categories.map((c) => c.id),
         }}
         submitLabel="変更を保存"
         onSubmit={updatePost}

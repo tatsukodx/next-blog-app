@@ -124,3 +124,16 @@ html {
     left: var(--rest);
   }
 }
+
+/* 文章の中の「@名前」と「#ハッシュタグ」 */
+.hashtag {
+  color: var(--color-sky-300);
+}
+.mention {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+a.mention:hover,
+a.hashtag:hover {
+  text-decoration: underline;
+}

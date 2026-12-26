@@ -1,12 +1,12 @@
 "use client";
 import { useParams } from "next/navigation";
-import DOMPurify from "isomorphic-dompurify";
 import type { Post } from "@/app/_types/Post";
 import AuthorLine from "@/app/_components/AuthorLine";
 import CategoryBadge from "@/app/_components/CategoryBadge";
 import Comments from "@/app/_components/Comments";
 import CoverImage from "@/app/_components/CoverImage";
 import LikeButton from "@/app/_components/LikeButton";
+import PostContent, { splitContent } from "@/app/_components/PostContent";
 import { ErrorMessage, Loading } from "@/app/_components/Status";
 import { useApi } from "@/app/_utils/useApi";
 
@@ -17,28 +17,26 @@ const Page: React.FC = () => {
   if (error) return <ErrorMessage message={error} />;
   if (!post) return <Loading />;
 
-  // 許可したタグだけを残す (XSS対策)
-  const safeHTML = DOMPurify.sanitize(post.content, {
-    ALLOWED_TAGS: ["b", "strong", "i", "em", "u", "br"],
-  });
+  const { otherTags } = splitContent(post);
 
   return (
     <main>
       <article className="space-y-3">
         <AuthorLine author={post.author} createdAt={post.createdAt} />
         <h1 className="text-2xl font-bold break-words">{post.title}</h1>
-        {post.categories.length > 0 && (
+        {post.coverImageURL && <CoverImage url={post.coverImageURL} alt="" />}
+        <PostContent
+          post={post}
+          withLinks
+          className="leading-relaxed break-words whitespace-pre-wrap"
+        />
+        {otherTags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
-            {post.categories.map((c) => (
-              <CategoryBadge key={c.id} name={c.name} />
+            {otherTags.map((name) => (
+              <CategoryBadge key={name} name={name} />
             ))}
           </div>
         )}
-        {post.coverImageURL && <CoverImage url={post.coverImageURL} alt="" />}
-        <div
-          className="leading-relaxed break-words whitespace-pre-wrap"
-          dangerouslySetInnerHTML={{ __html: safeHTML }}
-        />
         {post.author.isAi && (
           <p className="text-sm text-mute">
             この記事はAIが書きました。内容が正しいとは限りません。

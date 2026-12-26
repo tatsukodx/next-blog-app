@@ -1,13 +1,16 @@
 "use client";
 import { useState } from "react";
+import IconFields from "@/app/_components/IconFields";
 import PostList from "@/app/_components/PostList";
 import ProfileCard from "@/app/_components/ProfileCard";
 import { ErrorMessage, Loading } from "@/app/_components/Status";
 import { primaryButton, subButton, textInput } from "@/app/_components/styles";
 import type { Post } from "@/app/_types/Post";
-import { profileLimits, type Profile } from "@/app/_types/User";
+import { profileLimits, userIcons, type Profile } from "@/app/_types/User";
 import { apiFetch, toMessage } from "@/app/_utils/apiClient";
 import { activityEvent, useApi } from "@/app/_utils/useApi";
+
+const ownerIcons = ["owner", ...userIcons] as const;
 
 // 自分 (管理人) のプロフィール画面
 const Page: React.FC = () => {
@@ -23,7 +26,7 @@ const Page: React.FC = () => {
   if (error) return <ErrorMessage message={error} />;
   if (!profile) return <Loading />;
 
-  const posts = allPosts?.filter((p) => p.author.icon === "owner");
+  const posts = allPosts?.filter((p) => p.author.id === "owner");
 
   const handleSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
@@ -43,19 +46,14 @@ const Page: React.FC = () => {
   return (
     <main>
       <ProfileCard
-        author={{
-          name: profile.name,
-          icon: "owner",
-          color: "slate",
-          image: null,
-          isAi: false,
-        }}
+        // 編集中は、選んだアイコンや名前をその場で映す
+        author={{ ...(draft ?? profile), isAi: false }}
         posts={posts}
       >
         {draft ? (
-          <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+          <form onSubmit={handleSubmit} className="mt-4 space-y-5">
             <div>
-              <label htmlFor="name" className="mb-1 block text-sm font-bold">
+              <label htmlFor="name" className="mb-1 block font-bold">
                 名前
               </label>
               <input
@@ -68,7 +66,7 @@ const Page: React.FC = () => {
               />
             </div>
             <div>
-              <label htmlFor="bio" className="mb-1 block text-sm font-bold">
+              <label htmlFor="bio" className="mb-1 block font-bold">
                 自己紹介
               </label>
               <textarea
@@ -80,6 +78,15 @@ const Page: React.FC = () => {
                 className={textInput}
               />
             </div>
+            <IconFields
+              icons={ownerIcons}
+              value={draft}
+              onChange={(patch) => {
+                setDraft((prev) => prev && { ...prev, ...patch });
+                setSaveError(null);
+              }}
+              onError={setSaveError}
+            />
             <ErrorMessage message={saveError} />
             <div className="flex gap-2">
               <button

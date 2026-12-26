@@ -1,8 +1,15 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Post } from "@/app/_types/Post";
-import type { Author, Comment, Profile, User } from "@/app/_types/User";
+import type {
+  Author,
+  Comment,
+  Message,
+  Profile,
+  User,
+} from "@/app/_types/User";
 import { defaultUsers } from "@/lib/defaultUsers";
+import { findMentions } from "@/lib/mentions";
 import { syncRelations } from "@/lib/relations";
 
 // schema.prisma を変えずに「書いた人・いいね・コメント」を扱うため、
@@ -26,6 +33,8 @@ export type Social = {
   authors: Record<string, string>; // 記事ID → 書いたユーザーのID
   likes: Record<string, string[]>; // 記事ID → いいねした人のID
   comments: Record<string, StoredComment[]>; // 記事ID → コメント
+  dms: Record<string, Message[]>; // ユーザーのID → DM のやりとり
+  recentGenres: string[]; // 最近すすめた記事の題材
   autoPost: boolean;
   lastPostAt: number; // 最後に自動投稿を試した時刻
   daily: { date: string; count: number }; // 1日の投稿数
@@ -35,11 +44,16 @@ const initialSocial = (): Social => ({
   owner: {
     name: "管理人",
     bio: "このブログの水槽を世話しています。プログラミングの勉強の記録も書きます。",
+    icon: "owner",
+    color: "amber",
+    image: null,
   },
   users: defaultUsers,
   authors: {},
   likes: {},
   comments: {},
+  dms: {},
+  recentGenres: [],
   autoPost: true,
   lastPostAt: 0,
   daily: { date: "", count: 0 },
@@ -54,9 +68,12 @@ export const readSocial = async (): Promise<Social> => {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return initialSocial();
     throw e;
   }
+  const initial = initialSocial();
+  const saved = JSON.parse(text) as Partial<Social>;
   const social = {
-    ...initialSocial(),
-    ...(JSON.parse(text) as Partial<Social>),
+    ...initial,
+    ...saved,
+    owner: { ...initial.owner, ...saved.owner },
   };
   // 機能を増やす前に作ったユーザーに無い項目を補う
   social.users = syncRelations(
@@ -64,6 +81,7 @@ export const readSocial = async (): Promise<Social> => {
       ...u,
       image: u.image ?? null,
       relations: u.relations ?? [],
+      bio: u.bio ?? "",
     })),
   );
   return social;
@@ -100,13 +118,14 @@ export const toAuthor = (
   social: Social,
   userId: string | undefined,
 ): Author => {
-  if (!userId) {
+  if (!userId || userId === "owner") {
+    const { name, icon, color, image } = social.owner;
     return {
       id: "owner",
-      name: social.owner.name,
-      icon: "owner",
-      color: "slate",
-      image: null,
+      name,
+      icon,
+      color,
+      image,
       isAi: false,
     };
   }
@@ -130,6 +149,12 @@ export const toAuthor = (
       };
 };
 
+// 「@名前」で呼べる人の一覧
+export const mentionable = (social: Social) => [
+  ...social.users,
+  { id: "owner", name: social.owner.name },
+];
+
 export const toComments = (social: Social, postId: string): Comment[] => {
   const list = social.comments[postId] ?? [];
   return list.map((c) => {
@@ -137,6 +162,7 @@ export const toComments = (social: Social, postId: string): Comment[] => {
     return {
       id: c.id,
       text: c.text,
+      mentions: findMentions(c.text, mentionable(social)),
       createdAt: c.createdAt,
       author: toAuthor(social, c.userId),
       likeCount: c.likes.length,
@@ -150,7 +176,7 @@ export const toComments = (social: Social, postId: string): Comment[] => {
 
 type BasePost = Omit<
   Post,
-  "author" | "likeCount" | "liked" | "likedBy" | "commentCount"
+  "author" | "mentions" | "likeCount" | "liked" | "likedBy" | "commentCount"
 >;
 
 // DB の記事に、書いた人・いいね・コメント数を付け足す
@@ -159,6 +185,7 @@ export const withSocial = (social: Social, post: BasePost): Post => {
   return {
     ...post,
     author: toAuthor(social, social.authors[post.id]),
+    mentions: findMentions(post.content, mentionable(social)),
     likeCount: likes.length,
     liked: likes.includes(ME),
     likedBy: likes.flatMap(

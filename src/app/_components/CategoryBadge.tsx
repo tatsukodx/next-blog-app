@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { cn } from "cn";
+import { hashtagHref } from "@/lib/hashtags";
 
 type Props = { name: string };
 
@@ -17,15 +19,17 @@ const colorOf = (name: string) =>
     [...name].reduce((sum, c) => sum + c.codePointAt(0)!, 0) % colors.length
   ];
 
+// 「#名前」の札。押すと、その # が付いた記事だけを表示する
 const CategoryBadge: React.FC<Props> = ({ name }) => (
-  <span
+  <Link
+    href={hashtagHref(name)}
     className={cn(
-      "rounded-full border px-2.5 py-0.5 text-xs font-bold whitespace-nowrap",
+      "rounded-full border px-2.5 py-0.5 text-xs font-bold whitespace-nowrap hover:bg-line",
       colorOf(name),
     )}
   >
-    {name}
-  </span>
+    #{name}
+  </Link>
 );
 
 export default CategoryBadge;

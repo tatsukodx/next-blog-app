@@ -30,10 +30,10 @@ const Page: React.FC = () => {
   return (
     <main>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">カテゴリの編集</h1>
+        <h1 className="text-2xl font-bold">カテゴリ（#）の編集</h1>
         <DeleteButton
           url={`/api/admin/categories/${id}`}
-          confirmMessage={`カテゴリ「${category.name}」を削除しますか？`}
+          confirmMessage={`「#${category.name}」を削除しますか？`}
           onDeleted={() => router.push("/admin/categories")}
           onError={setDeleteError}
         />

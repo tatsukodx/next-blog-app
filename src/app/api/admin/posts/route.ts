@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { addFirstComments } from "@/lib/addComments";
+import { linksFromContent } from "@/lib/postCategories";
 import { prisma } from "@/lib/prisma";
 import { errorResponse, readJson } from "@/lib/apiError";
 import { parsePostInput, validatePost } from "@/lib/validators";
@@ -11,19 +12,13 @@ export const POST = async (req: Request) => {
   const message = Object.values(validatePost(input))[0];
   if (message) return errorResponse(message, 400);
 
-  const { categoryIds, ...data } = input;
   try {
-    const found = await prisma.category.count({
-      where: { id: { in: categoryIds } },
-    });
-    if (found !== categoryIds.length) {
-      return errorResponse("指定されたカテゴリのいくつかが存在しません", 400);
-    }
+    const links = await linksFromContent(input.content);
     const post = await prisma.post.create({
       data: {
-        ...data,
+        ...input,
         categories: {
-          create: categoryIds.map((categoryId) => ({ categoryId })),
+          create: links,
         },
       },
     });

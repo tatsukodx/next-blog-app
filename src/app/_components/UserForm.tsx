@@ -2,22 +2,20 @@
 import { useState } from "react";
 import Link from "next/link";
 import { cn } from "cn";
-import Avatar, { colorClass } from "@/app/_components/Avatar";
+import Avatar from "@/app/_components/Avatar";
 import { ErrorMessage } from "@/app/_components/Status";
 import { primaryButton, subButton, textInput } from "@/app/_components/styles";
 import {
-  userColors,
   userIcons,
   userLimits,
   type User,
-  type UserColor,
   type UserInput,
 } from "@/app/_types/User";
 import { toMessage } from "@/app/_utils/apiClient";
 import DescribeBox from "@/app/_components/DescribeBox";
+import IconFields from "@/app/_components/IconFields";
 import RelationFields from "@/app/_components/RelationFields";
 import { useApi } from "@/app/_utils/useApi";
-import { resizeToSquare } from "@/app/_utils/resizeToSquare";
 import { validateUser } from "@/lib/validators";
 
 type Props = {
@@ -26,35 +24,6 @@ type Props = {
   backHref: string;
   userId?: string; // 編集のときだけ、本人のID
   onSubmit: (input: UserInput) => Promise<void>;
-};
-
-const iconLabels: Record<(typeof userIcons)[number], string> = {
-  seedling: "芽",
-  hammer: "金づち",
-  cat: "猫",
-  pen: "ペン",
-  moon: "月",
-  flask: "フラスコ",
-  bolt: "いなずま",
-  mug: "マグカップ",
-  dog: "犬",
-  music: "音楽",
-  palette: "パレット",
-  gamepad: "ゲーム",
-  book: "本",
-  utensils: "食事",
-  star: "星",
-  ghost: "おばけ",
-};
-const colorLabels: Record<UserColor, string> = {
-  emerald: "緑",
-  orange: "オレンジ",
-  amber: "黄",
-  slate: "灰",
-  sky: "水色",
-  indigo: "藍",
-  pink: "ピンク",
-  stone: "ベージュ",
 };
 
 // ユーザーの追加と編集の両方で使うフォーム
@@ -67,17 +36,6 @@ const UserForm: React.FC<Props> = (props) => {
   const change = (patch: Partial<UserInput>) => {
     setInput((prev) => ({ ...prev, ...patch }));
     setError(null);
-  };
-
-  const chooseImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = ""; // 同じ画像をもう一度選べるようにする
-    if (!file) return;
-    try {
-      change({ image: await resizeToSquare(file) });
-    } catch {
-      setError("この画像は読み込めませんでした。別の画像を選んでください。");
-    }
   };
 
   const handleSubmit = async (e: React.SyntheticEvent) => {
@@ -118,73 +76,12 @@ const UserForm: React.FC<Props> = (props) => {
         </div>
       </div>
 
-      <fieldset>
-        <legend className="mb-2 font-bold">アイコン</legend>
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <label
-            className={cn(
-              subButton,
-              "focus-within:outline-2 focus-within:outline-accent",
-            )}
-          >
-            画像を選ぶ
-            <input
-              type="file"
-              accept="image/*"
-              onChange={chooseImage}
-              className="sr-only"
-            />
-          </label>
-          {input.image && (
-            <button
-              type="button"
-              onClick={() => change({ image: null })}
-              className={subButton}
-            >
-              画像をやめる
-            </button>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {userIcons.map((icon) => (
-            <button
-              key={icon}
-              type="button"
-              aria-label={iconLabels[icon]}
-              aria-pressed={!input.image && input.icon === icon}
-              onClick={() => change({ icon, image: null })}
-              className={cn(
-                "cursor-pointer rounded-full ring-offset-2 ring-offset-ink",
-                !input.image && input.icon === icon
-                  ? "ring-2 ring-accent"
-                  : "opacity-60 hover:opacity-100",
-              )}
-            >
-              <Avatar icon={icon} color={input.color} />
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend className="mb-2 font-bold">色</legend>
-        <div className="flex flex-wrap gap-3">
-          {(Object.keys(userColors) as UserColor[]).map((color) => (
-            <button
-              key={color}
-              type="button"
-              aria-label={colorLabels[color]}
-              aria-pressed={input.color === color}
-              onClick={() => change({ color })}
-              className={cn(
-                "size-8 cursor-pointer rounded-full ring-offset-2 ring-offset-ink",
-                colorClass[color],
-                input.color === color && "ring-2 ring-accent",
-              )}
-            />
-          ))}
-        </div>
-      </fieldset>
+      <IconFields
+        icons={userIcons}
+        value={input}
+        onChange={change}
+        onError={setError}
+      />
 
       <DescribeBox
         name={input.name}
@@ -226,6 +123,21 @@ const UserForm: React.FC<Props> = (props) => {
           placeholder="例: 星座、ゲーム、甘いもの"
           onChange={(e) => change({ topic: e.target.value })}
           className={textInput}
+        />
+      </div>
+
+      <div>
+        <label htmlFor="user-bio" className="mb-1 block font-bold">
+          自己紹介（空なら本人が書く）
+        </label>
+        <textarea
+          id="user-bio"
+          rows={2}
+          value={input.bio}
+          maxLength={userLimits.bio}
+          placeholder="プロフィールに出る文です"
+          onChange={(e) => change({ bio: e.target.value })}
+          className={cn(textInput, "field-sizing-content")}
         />
       </div>
 

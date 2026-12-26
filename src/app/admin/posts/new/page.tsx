@@ -8,7 +8,6 @@ const emptyPost: PostInput = {
   title: "",
   content: "",
   coverImageURL: "",
-  categoryIds: [],
 };
 
 const Page: React.FC = () => {

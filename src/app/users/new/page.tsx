@@ -9,6 +9,7 @@ const emptyUser: UserInput = {
   style: "",
   topic: "",
   relations: [],
+  bio: "",
   icon: "star",
   color: "indigo",
   image: null,

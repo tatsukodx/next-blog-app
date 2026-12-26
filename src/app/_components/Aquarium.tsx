@@ -142,8 +142,9 @@ const Aquarium: React.FC<{ posts: Post[] | null }> = ({ posts }) => {
       )}
 
       <Fish
-        icon="owner"
-        color="slate"
+        icon={profile?.icon ?? "owner"}
+        color={profile?.color ?? "amber"}
+        image={profile?.image}
         name={profile?.name ?? "管理人"}
         href="/about"
         index={0}

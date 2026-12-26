@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { addCalledComments } from "@/lib/addComments";
+import { linksFromContent } from "@/lib/postCategories";
 import { prisma } from "@/lib/prisma";
 import { errorResponse, hasPrismaCode, readJson } from "@/lib/apiError";
 import { removePostData } from "@/lib/social";
@@ -14,25 +16,20 @@ export const PUT = async (req: Request, { params }: Context) => {
   const message = Object.values(validatePost(input))[0];
   if (message) return errorResponse(message, 400);
 
-  const { categoryIds, ...data } = input;
   try {
-    const found = await prisma.category.count({
-      where: { id: { in: categoryIds } },
-    });
-    if (found !== categoryIds.length) {
-      return errorResponse("指定されたカテゴリのいくつかが存在しません", 400);
-    }
+    const links = await linksFromContent(input.content);
     // カテゴリの紐づけは「全部外してから付け直す」
     const post = await prisma.post.update({
       where: { id },
       data: {
-        ...data,
+        ...input,
         categories: {
           deleteMany: {},
-          create: categoryIds.map((categoryId) => ({ categoryId })),
+          create: links,
         },
       },
     });
+    after(() => addCalledComments(id));
     return NextResponse.json(post);
   } catch (e) {
     if (hasPrismaCode(e, "P2025")) {

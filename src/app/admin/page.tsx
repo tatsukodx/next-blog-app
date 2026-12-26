@@ -5,13 +5,13 @@ const links = [
   { href: "/admin/posts/new", label: "投稿記事の新規作成", note: "記事を書く" },
   {
     href: "/admin/categories",
-    label: "カテゴリの管理",
+    label: "カテゴリ（#）の管理",
     note: "一覧・名前の変更・削除",
   },
   {
     href: "/admin/categories/new",
-    label: "カテゴリの新規作成",
-    note: "カテゴリを増やす",
+    label: "カテゴリ（#）の新規作成",
+    note: "ハッシュタグを増やす",
   },
 ];
 

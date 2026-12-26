@@ -5,6 +5,7 @@ import {
   type Relation,
   type UserInput,
 } from "@/app/_types/User";
+import { isHashtagName } from "@/lib/hashtags";
 
 // 入力チェック。画面 (フォーム) と API の両方から使う
 
@@ -12,7 +13,6 @@ export type PostInput = {
   title: string;
   content: string;
   coverImageURL: string;
-  categoryIds: string[];
 };
 
 export type PostErrors = Partial<Record<keyof PostInput, string>>;
@@ -43,26 +43,19 @@ export const validatePost = (input: PostInput): PostErrors => {
 };
 
 // 問題がなければ null、あればエラーメッセージを返す
-export const validateCategoryName = (name: string): string | null => {
-  const length = name.trim().length;
-  return length < 2 || length > 16
-    ? "カテゴリ名は2文字以上16文字以内で入力してください。"
-    : null;
-};
+export const validateCategoryName = (name: string): string | null =>
+  isHashtagName(name.trim())
+    ? null
+    : "2文字以上16文字以内で、空白や記号を入れずに入力してください。";
 
 // API に届いた JSON を PostInput の形に整える (形が違えば null)
 export const parsePostInput = (body: unknown): PostInput | null => {
   if (typeof body !== "object" || body === null) return null;
-  const { title, content, coverImageURL, categoryIds } = body as Record<
-    string,
-    unknown
-  >;
+  const { title, content, coverImageURL } = body as Record<string, unknown>;
   if (
     typeof title !== "string" ||
     typeof content !== "string" ||
-    typeof coverImageURL !== "string" ||
-    !Array.isArray(categoryIds) ||
-    !categoryIds.every((id) => typeof id === "string")
+    typeof coverImageURL !== "string"
   ) {
     return null;
   }
@@ -70,7 +63,6 @@ export const parsePostInput = (body: unknown): PostInput | null => {
     title: title.trim(),
     content: content.trim(),
     coverImageURL: coverImageURL.trim(),
-    categoryIds: [...new Set(categoryIds as string[])], // 重複を取り除く
   };
 };
 
@@ -82,6 +74,9 @@ export const validateUser = (input: UserInput): string | null => {
       : null;
   if (input.topic.trim().length > userLimits.topic) {
     return `好きなものは${userLimits.topic}文字以内で入力してください。`;
+  }
+  if (input.bio.trim().length > userLimits.bio) {
+    return `自己紹介は${userLimits.bio}文字以内で入力してください。`;
   }
   if (input.relations.length > userLimits.relations) {
     return `関係は${userLimits.relations}人までです。`;
@@ -108,7 +103,7 @@ const isRelation = (value: unknown): value is Relation => {
 
 export const parseUserInput = (body: unknown): UserInput | null => {
   if (typeof body !== "object" || body === null) return null;
-  const { name, style, topic, relations, icon, color, image } =
+  const { name, style, topic, relations, bio, icon, color, image } =
     body as Partial<UserInput>;
   if (
     typeof name !== "string" ||
@@ -116,6 +111,7 @@ export const parseUserInput = (body: unknown): UserInput | null => {
     typeof topic !== "string" ||
     !Array.isArray(relations) ||
     !relations.every(isRelation) ||
+    typeof bio !== "string" ||
     !icon ||
     !userIcons.includes(icon) ||
     !color ||
@@ -128,11 +124,13 @@ export const parseUserInput = (body: unknown): UserInput | null => {
     name: name.trim(),
     style: style.trim(),
     topic: topic.trim(),
-    relations: relations.map(({ userId, label, auto }) => ({
+    relations: relations.map(({ userId, label, mutual, auto }) => ({
       userId,
       label: label.trim(),
+      ...(mutual === false && { mutual }),
       ...(auto === true && { auto }),
     })),
+    bio: bio.trim(),
     icon,
     color,
     image,

@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import DOMPurify from "isomorphic-dompurify";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faComment } from "@fortawesome/free-solid-svg-icons";
 import type { Post } from "@/app/_types/Post";
@@ -9,6 +8,7 @@ import AuthorLine from "@/app/_components/AuthorLine";
 import CategoryBadge from "@/app/_components/CategoryBadge";
 import CoverImage from "@/app/_components/CoverImage";
 import LikeButton from "@/app/_components/LikeButton";
+import PostContent, { splitContent } from "@/app/_components/PostContent";
 
 type Props = {
   post: Post;
@@ -25,10 +25,6 @@ const PostSummary: React.FC<Props> = (props) => {
   } | null>(null);
   const like = mine?.base === post ? mine : post;
 
-  // 改行・太字・斜体・下線のタグだけを許可してサニタイズ (XSS対策)
-  const safeHTML = DOMPurify.sanitize(post.content, {
-    ALLOWED_TAGS: ["b", "strong", "i", "em", "u", "br"],
-  });
   return (
     <article
       className="animate-rise rounded-2xl border border-line bg-panel px-4 pt-4 pb-2 transition hover:-translate-y-0.5 hover:border-mute"
@@ -39,9 +35,9 @@ const PostSummary: React.FC<Props> = (props) => {
         <h2 className="text-lg font-bold break-words group-hover:underline">
           {post.title}
         </h2>
-        <div
+        <PostContent
+          post={post}
           className="mt-1 line-clamp-3 leading-relaxed break-words text-mute"
-          dangerouslySetInnerHTML={{ __html: safeHTML }}
         />
         {post.coverImageURL && (
           <div className="mt-3">
@@ -67,8 +63,8 @@ const PostSummary: React.FC<Props> = (props) => {
           </Link>
         </div>
         <div className="ml-auto flex flex-wrap justify-end gap-1.5">
-          {post.categories.map((category) => (
-            <CategoryBadge key={category.id} name={category.name} />
+          {splitContent(post).otherTags.map((name) => (
+            <CategoryBadge key={name} name={name} />
           ))}
         </div>
       </div>

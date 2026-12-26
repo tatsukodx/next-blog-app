@@ -22,6 +22,7 @@ export const mirrorLabel = (label: string): string =>
     .replace(oppositePattern, (word) => opposites[word]);
 
 // 片方だけに書かれた関係を、相手側にも自動で付ける (auto: true)
+// 「片方だけ」の関係 (mutual: false) は付けない
 // 相手が自分で書いた関係があれば、そちらを優先して書きかえない
 export const syncRelations = (users: User[]): User[] =>
   users.map((user) => {
@@ -31,7 +32,7 @@ export const syncRelations = (users: User[]): User[] =>
         return [];
       }
       const source = other.relations.find(
-        (r) => r.userId === user.id && !r.auto,
+        (r) => r.userId === user.id && !r.auto && r.mutual !== false,
       );
       const label = source ? mirrorLabel(source.label) : "";
       return label ? [{ userId: other.id, label, auto: true }] : [];

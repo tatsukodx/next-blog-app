@@ -24,8 +24,9 @@ export const PUT = async (req: Request, { params }: Context) => {
     const user = await updateSocial((social) => {
       const index = social.users.findIndex((u) => u.id === id);
       if (index < 0) return null;
-      // 関係を消したら、相手側の関係も一緒に消す
+      // 相互の関係を消したら、相手側からも消す (片方だけの関係なら自分だけ)
       const removedIds = social.users[index].relations
+        .filter((r) => r.auto || r.mutual !== false)
         .map((r) => r.userId)
         .filter((userId) => !input.relations.some((r) => r.userId === userId));
       for (const other of social.users) {
@@ -54,6 +55,7 @@ export const DELETE = async (_req: Request, { params }: Context) => {
           ...u,
           relations: u.relations.filter((r) => r.userId !== id),
         }));
+      delete social.dms[id];
       for (const postId of Object.keys(social.likes)) {
         social.likes[postId] = social.likes[postId].filter((u) => u !== id);
       }

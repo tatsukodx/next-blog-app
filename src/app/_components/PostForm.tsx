@@ -2,14 +2,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { cn } from "cn";
-import type { Category } from "@/app/_types/Category";
 import CoverImage from "@/app/_components/CoverImage";
-import { ErrorMessage, Loading } from "@/app/_components/Status";
+import MentionTextarea from "@/app/_components/MentionTextarea";
+import { ErrorMessage } from "@/app/_components/Status";
 import { primaryButton, subButton, textInput } from "@/app/_components/styles";
-import { apiFetch, toMessage } from "@/app/_utils/apiClient";
-import { useApi } from "@/app/_utils/useApi";
+import { toMessage } from "@/app/_utils/apiClient";
 import {
-  validateCategoryName,
   validatePost,
   type PostErrors,
   type PostInput,
@@ -44,59 +42,11 @@ const PostForm: React.FC<Props> = ({ initial, submitLabel, onSubmit }) => {
   const [errors, setErrors] = useState<PostErrors>({});
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const {
-    data: categories,
-    setData: setCategories,
-    error: categoriesError,
-  } = useApi<Category[]>("/api/categories");
-  const [newTag, setNewTag] = useState("");
-  const [tagError, setTagError] = useState<string | null>(null);
-  const [isAddingTag, setIsAddingTag] = useState(false);
-
   const change = (patch: Partial<PostInput>) => {
     const next = { ...input, ...patch };
     setInput(next);
     // すでにエラーが出ている項目は、直した瞬間に消えるようにする
     if (Object.keys(errors).length > 0) setErrors(validatePost(next));
-  };
-
-  const toggleCategory = (id: string) =>
-    change({
-      categoryIds: input.categoryIds.includes(id)
-        ? input.categoryIds.filter((c) => c !== id)
-        : [...input.categoryIds, id],
-    });
-
-  // 新しいタグを作って、そのまま選んだ状態にする
-  const addTag = async () => {
-    const name = newTag.trim();
-    const existing = categories?.find((c) => c.name === name);
-    if (existing) {
-      if (!input.categoryIds.includes(existing.id)) toggleCategory(existing.id);
-      setNewTag("");
-      setTagError(null);
-      return;
-    }
-    const message = validateCategoryName(name);
-    setTagError(message);
-    if (message) return;
-
-    setIsAddingTag(true);
-    try {
-      const { id } = await apiFetch<Category>("/api/admin/categories", "POST", {
-        name,
-      });
-      setCategories((prev) => [...(prev ?? []), { id, name }]);
-      setInput((prev) => ({
-        ...prev,
-        categoryIds: [...prev.categoryIds, id],
-      }));
-      setNewTag("");
-    } catch (e) {
-      setTagError(toMessage(e));
-    } finally {
-      setIsAddingTag(false);
-    }
   };
 
   const handleSubmit = async (e: React.SyntheticEvent) => {
@@ -140,16 +90,19 @@ const PostForm: React.FC<Props> = ({ initial, submitLabel, onSubmit }) => {
         <label htmlFor="content" className="mb-1 block font-bold">
           本文
         </label>
-        <textarea
+        <MentionTextarea
+          withHashtags
           id="content"
           rows={8}
           value={input.content}
-          onChange={(e) => change({ content: e.target.value })}
+          onValueChange={(content) => change({ content })}
           aria-invalid={!!errors.content}
           aria-describedby="content-help content-error"
-          className={cn(textInput, errors.content && "border-red-500")}
+          className={cn(errors.content && "border-red-500")}
         />
         <p id="content-help" className="text-sm text-mute">
+          「#」でハッシュタグ、「@」でユーザーへの呼びかけになります。
+          <br />
           {"<b> <i> <u> <br> のタグが使えます。"}
           {input.content.trim().length} / 5000文字
         </p>
@@ -211,63 +164,6 @@ const PostForm: React.FC<Props> = ({ initial, submitLabel, onSubmit }) => {
           </div>
         )}
       </div>
-
-      <fieldset>
-        <legend className="mb-1 font-bold">タグ（カテゴリ）</legend>
-        <ErrorMessage message={categoriesError} />
-        {!categories && !categoriesError && <Loading />}
-        {categories?.length === 0 && (
-          <p className="text-sm text-mute">
-            タグがまだありません。下で作れます。
-          </p>
-        )}
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          {categories?.map((c) => (
-            <label
-              key={c.id}
-              className="flex cursor-pointer items-center gap-1.5"
-            >
-              <input
-                type="checkbox"
-                checked={input.categoryIds.includes(c.id)}
-                onChange={() => toggleCategory(c.id)}
-                className="size-4 accent-accent"
-              />
-              {c.name}
-            </label>
-          ))}
-        </div>
-        <div className="mt-3 flex gap-2">
-          <input
-            type="text"
-            aria-label="新しいタグの名前"
-            aria-describedby="tag-error"
-            placeholder="新しいタグ"
-            value={newTag}
-            onChange={(e) => {
-              setNewTag(e.target.value);
-              setTagError(null);
-            }}
-            onKeyDown={(e) => {
-              // Enter で記事が送信されないようにし、タグの追加だけを行う
-              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                if (newTag.trim() && !isAddingTag) addTag();
-              }
-            }}
-            className={cn(textInput, "max-w-56")}
-          />
-          <button
-            type="button"
-            disabled={!newTag.trim() || isAddingTag || !categories}
-            onClick={addTag}
-            className={subButton}
-          >
-            タグを追加
-          </button>
-        </div>
-        <FieldError id="tag-error" message={tagError ?? undefined} />
-      </fieldset>
 
       <ErrorMessage message={saveError} />
       <div className="flex gap-2">

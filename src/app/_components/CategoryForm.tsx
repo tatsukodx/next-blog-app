@@ -44,7 +44,7 @@ const CategoryForm: React.FC<Props> = ({
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div>
         <label htmlFor="name" className="mb-1 block font-bold">
-          カテゴリ名
+          ハッシュタグの名前（# は不要）
         </label>
         <input
           id="name"

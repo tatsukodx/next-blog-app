@@ -18,7 +18,7 @@ const Page: React.FC = () => {
   return (
     <main>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">カテゴリの管理</h1>
+        <h1 className="text-2xl font-bold">カテゴリ（#）の管理</h1>
         <Link href="/admin/categories/new" className={primaryButton}>
           新規作成
         </Link>
@@ -37,7 +37,7 @@ const Page: React.FC = () => {
             className="flex items-center justify-between gap-3 py-3"
           >
             <div className="min-w-0">
-              <span className="font-bold break-words">{category.name}</span>
+              <span className="font-bold break-words">#{category.name}</span>
               <span className="ml-3 text-sm whitespace-nowrap text-mute">
                 記事 {category.postCount}件
               </span>
@@ -51,7 +51,7 @@ const Page: React.FC = () => {
               </Link>
               <DeleteButton
                 url={`/api/admin/categories/${category.id}`}
-                confirmMessage={`カテゴリ「${category.name}」を削除しますか？\n${category.postCount}件の記事から、このカテゴリが外れます。`}
+                confirmMessage={`「#${category.name}」を削除しますか？\n${category.postCount}件の記事から、このハッシュタグが外れます。`}
                 onDeleted={() => {
                   setDeleteError(null);
                   setCategories((prev) =>

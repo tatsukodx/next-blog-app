@@ -23,7 +23,14 @@ const RelationFields: React.FC<Props> = ({ users, relations, onChange }) => {
     // 自動で付いた関係も、書きかえたら自分の設定として扱う
     onChange(
       relations.map((r, i) =>
-        i === index ? { ...r, ...patch, auto: undefined } : r,
+        i === index
+          ? {
+              ...r,
+              ...(r.auto && { mutual: false }),
+              ...patch,
+              auto: undefined,
+            }
+          : r,
       ),
     );
 
@@ -31,7 +38,6 @@ const RelationFields: React.FC<Props> = ({ users, relations, onChange }) => {
     <div className="mt-3 space-y-3">
       <p className="text-sm text-mute">
         関係に合わせて、コメントの口調や態度が変わります。仲がよいほど、よく返信します。
-        書いた関係は、相手にも自動で付きます（先輩と後輩などは入れかわります）。
       </p>
       {relations.map((relation, index) => (
         <div key={relation.userId} className="flex flex-wrap gap-2">
@@ -66,10 +72,27 @@ const RelationFields: React.FC<Props> = ({ users, relations, onChange }) => {
           >
             <FontAwesomeIcon icon={faXmark} />
           </button>
-          {relation.auto && (
+          {relation.auto ? (
             <p className="w-full text-sm text-mute">
               相手の設定から自動で付きました。書きかえると、この人だけの見方になります。
             </p>
+          ) : (
+            relation.userId !== "owner" && (
+              <label className="flex w-full cursor-pointer flex-wrap items-center gap-x-1.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={relation.mutual !== false}
+                  onChange={(e) => update(index, { mutual: e.target.checked })}
+                  className="size-4 accent-accent"
+                />
+                おたがいの関係にする
+                <span className="text-mute">
+                  {relation.mutual === false
+                    ? "（この人だけがそう思っている）"
+                    : "（相手にも付く。先輩と後輩は入れかわる）"}
+                </span>
+              </label>
+            )
           )}
         </div>
       ))}

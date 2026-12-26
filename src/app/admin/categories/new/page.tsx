@@ -13,7 +13,7 @@ const Page: React.FC = () => {
 
   return (
     <main>
-      <h1 className="mb-4 text-2xl font-bold">カテゴリの新規作成</h1>
+      <h1 className="mb-4 text-2xl font-bold">カテゴリ（#）の新規作成</h1>
       <CategoryForm
         initialName=""
         submitLabel="カテゴリを作成"

@@ -15,10 +15,7 @@ type Props = {
 const ProfileCard: React.FC<Props> = ({ author, posts, children }) => (
   <section className="animate-rise overflow-hidden rounded-2xl border border-line bg-panel">
     <div
-      className={cn(
-        "relative h-28 overflow-hidden",
-        author.icon === "owner" ? "bg-accent" : colorClass[author.color],
-      )}
+      className={cn("relative h-28 overflow-hidden", colorClass[author.color])}
     >
       <Bubbles />
     </div>

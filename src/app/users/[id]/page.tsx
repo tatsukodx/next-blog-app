@@ -6,6 +6,7 @@ import Avatar from "@/app/_components/Avatar";
 import DeleteButton from "@/app/_components/DeleteButton";
 import PostList from "@/app/_components/PostList";
 import ProfileCard from "@/app/_components/ProfileCard";
+import UserBio from "@/app/_components/UserBio";
 import { ErrorMessage, Loading } from "@/app/_components/Status";
 import { primaryButton, subButton } from "@/app/_components/styles";
 import type { Post } from "@/app/_types/Post";
@@ -43,10 +44,14 @@ const Page: React.FC = () => {
       label: string;
     }[] => {
       if (userId === "owner") {
-        const name = profile?.name ?? "管理人";
         return [
           {
-            person: { name, icon: "owner", color: "slate", image: null },
+            person: profile ?? {
+              name: "管理人",
+              icon: "owner",
+              color: "amber",
+              image: null,
+            },
             href: "/about",
             label,
           },
@@ -73,7 +78,7 @@ const Page: React.FC = () => {
   return (
     <main>
       <ProfileCard author={{ ...user, isAi: true }} posts={posts}>
-        <p className="mt-2 leading-relaxed break-words">{user.style}</p>
+        <UserBio key={id} userId={id} initialBio={user.bio} />
         {user.topic && (
           <p className="mt-1 text-sm break-words text-mute">
             好きなもの：{user.topic}
@@ -96,7 +101,10 @@ const Page: React.FC = () => {
                   </span>
                   <span className="-ml-3 min-w-0 break-words">
                     <b>{person.name}</b>
-                    <span className="ml-1.5 text-mute">{label}</span>
+                    {/* 2文目からは態度の設定なので、1文目だけ見せる */}
+                    <span className="ml-1.5 text-mute">
+                      {label.split("。")[0]}
+                    </span>
                   </span>
                 </Link>
               </li>
@@ -112,12 +120,15 @@ const Page: React.FC = () => {
           >
             {isWriting ? "書いています..." : "今すぐ投稿してもらう"}
           </button>
+          <Link href={`/dm/${id}`} className={subButton}>
+            DMを送る
+          </Link>
           <Link href={`/users/${id}/edit`} className={subButton}>
             編集
           </Link>
           <DeleteButton
             url={`/api/users/${id}`}
-            confirmMessage={`「${user.name}」を削除しますか？\nコメントといいねも消えます。書いた記事は残ります。`}
+            confirmMessage={`「${user.name}」を削除しますか？\nコメント・いいね・DMも消えます。書いた記事は残ります。`}
             onDeleted={() => router.push("/users")}
             onError={setActionError}
           />

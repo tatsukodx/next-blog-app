@@ -7,6 +7,7 @@ import { faFish } from "@fortawesome/free-solid-svg-icons";
 
 const links = [
   { href: "/users", label: "ユーザー" },
+  { href: "/dm", label: "DM" },
   { href: "/about", label: "プロフィール" },
   { href: "/admin", label: "管理" },
 ];

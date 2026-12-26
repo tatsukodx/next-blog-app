@@ -69,7 +69,7 @@ const Page: React.FC = () => {
                   </span>
                 </span>
                 <span className="mt-1 line-clamp-2 text-sm text-mute">
-                  {user.topic || user.style}
+                  {user.bio || user.topic}
                 </span>
               </span>
             </Link>
