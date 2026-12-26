@@ -6,6 +6,7 @@ import {
   type UserInput,
 } from "@/app/_types/User";
 import { isHashtagName } from "@/lib/hashtags";
+import { isUploadedImage } from "@/lib/postImages";
 
 // 入力チェック。画面 (フォーム) と API の両方から使う
 
@@ -36,7 +37,8 @@ export const validatePost = (input: PostInput): PostErrors => {
     errors.content = "本文は1文字以上5000文字以内で入力してください。";
   }
   // カバー画像は無くてもよい (文字だけの投稿になる)
-  if (input.coverImageURL.trim() && !isHttpsUrl(input.coverImageURL.trim())) {
+  const cover = input.coverImageURL.trim();
+  if (cover && !isUploadedImage(cover) && !isHttpsUrl(cover)) {
     errors.coverImageURL = "https:// から始まる画像のURLを入力してください。";
   }
   return errors;

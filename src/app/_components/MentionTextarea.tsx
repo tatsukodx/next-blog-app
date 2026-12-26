@@ -11,6 +11,7 @@ import { useApi } from "@/app/_utils/useApi";
 type Props = Omit<React.ComponentProps<"textarea">, "value" | "onChange"> & {
   value: string;
   onValueChange: (value: string) => void;
+  inputRef?: React.RefObject<HTMLTextAreaElement | null>; // 外からカーソルの位置を知りたいとき用
   withHashtags?: boolean; // 「#」の候補も出すか
 };
 
@@ -18,12 +19,20 @@ type Candidate = { id: string; name: string; user?: User };
 
 // 「@」でユーザー、「#」でハッシュタグの候補が出る入力欄
 const MentionTextarea: React.FC<Props> = (props) => {
-  const { value, onValueChange, withHashtags, className, onKeyDown, ...rest } =
-    props;
+  const {
+    value,
+    onValueChange,
+    inputRef,
+    withHashtags,
+    className,
+    onKeyDown,
+    ...rest
+  } = props;
   const { data: users } = useApi<User[]>("/api/users");
   const { data: categories } = useApi<CategoryWithCount[]>("/api/categories");
   const listId = useId();
-  const ref = useRef<HTMLTextAreaElement>(null);
+  const ownRef = useRef<HTMLTextAreaElement>(null);
+  const ref = inputRef ?? ownRef;
   // 打っている途中の「@...」や「#...」。start は記号の位置。null なら候補を出さない
   const [typing, setTyping] = useState<{
     mark: "@" | "#";

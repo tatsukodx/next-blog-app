@@ -137,3 +137,12 @@ a.mention:hover,
 a.hashtag:hover {
   text-decoration: underline;
 }
+
+/* 記事の本文に入れた画像 */
+.post-image {
+  display: block;
+  max-width: 100%;
+  max-height: 80vh;
+  margin: 0.75rem auto;
+  border-radius: 0.75rem;
+}

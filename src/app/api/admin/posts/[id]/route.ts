@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { addCalledComments } from "@/lib/addComments";
+import { removeUnusedImages } from "@/lib/cleanImages";
 import { linksFromContent } from "@/lib/postCategories";
 import { prisma } from "@/lib/prisma";
 import { errorResponse, hasPrismaCode, readJson } from "@/lib/apiError";
@@ -17,6 +18,8 @@ export const PUT = async (req: Request, { params }: Context) => {
   if (message) return errorResponse(message, 400);
 
   try {
+    const before = await prisma.post.findUnique({ where: { id } });
+    if (!before) return errorResponse("投稿記事が見つかりませんでした", 404);
     const links = await linksFromContent(input.content);
     // カテゴリの紐づけは「全部外してから付け直す」
     const post = await prisma.post.update({
@@ -29,6 +32,7 @@ export const PUT = async (req: Request, { params }: Context) => {
         },
       },
     });
+    await removeUnusedImages(before);
     after(() => addCalledComments(id));
     return NextResponse.json(post);
   } catch (e) {
@@ -45,6 +49,7 @@ export const DELETE = async (_req: Request, { params }: Context) => {
   const { id } = await params;
   try {
     const post = await prisma.post.delete({ where: { id } });
+    await removeUnusedImages(post);
     await removePostData(id); // いいねやコメントも一緒に消す
     return NextResponse.json({ msg: `「${post.title}」を削除しました。` });
   } catch (e) {

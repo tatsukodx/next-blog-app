@@ -9,6 +9,7 @@ import CategoryBadge from "@/app/_components/CategoryBadge";
 import CoverImage from "@/app/_components/CoverImage";
 import LikeButton from "@/app/_components/LikeButton";
 import PostContent, { splitContent } from "@/app/_components/PostContent";
+import { findImages } from "@/lib/postImages";
 
 type Props = {
   post: Post;
@@ -25,6 +26,9 @@ const PostSummary: React.FC<Props> = (props) => {
   } | null>(null);
   const like = mine?.base === post ? mine : post;
 
+  // カバー画像が無ければ、本文の最初の画像を見せる
+  const thumbnail = post.coverImageURL || findImages(post.content)[0];
+
   return (
     <article
       className="animate-rise rounded-2xl border border-line bg-panel px-4 pt-4 pb-2 transition hover:-translate-y-0.5 hover:border-mute"
@@ -39,9 +43,9 @@ const PostSummary: React.FC<Props> = (props) => {
           post={post}
           className="mt-1 line-clamp-3 leading-relaxed break-words text-mute"
         />
-        {post.coverImageURL && (
+        {thumbnail && (
           <div className="mt-3">
-            <CoverImage url={post.coverImageURL} alt="" />
+            <CoverImage url={thumbnail} alt="" />
           </div>
         )}
       </Link>

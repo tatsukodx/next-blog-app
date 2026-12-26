@@ -27,7 +27,7 @@ const Page: React.FC = () => {
         {post.coverImageURL && <CoverImage url={post.coverImageURL} alt="" />}
         <PostContent
           post={post}
-          withLinks
+          isFull
           className="leading-relaxed break-words whitespace-pre-wrap"
         />
         {otherTags.length > 0 && (
